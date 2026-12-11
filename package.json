@@ -16,7 +16,7 @@
     "prepare:orb:web": "node --import tsx scripts/prepare-orb-web.ts",
     "preexport:web:offline": "npm run prepare:orb:web",
     "export:web:offline": "EXPO_NO_DOTENV=1 EXPO_OFFLINE=1 expo export --platform web --max-workers 2 && node scripts/prepare-offline-assets.cjs dist",
-    "export:web:vercel": "npm run export:web:offline && EXPO_PUBLIC_FLUI_WEB_BASE_PATH=/flui EXPO_PUBLIC_GOOGLE_MAPS_API_KEY_WEB= EXPO_NO_DOTENV=1 EXPO_OFFLINE=1 expo export --platform web --max-workers 2 --output-dir dist/flui && node scripts/prepare-offline-assets.cjs dist/flui"
+    "export:web:vercel": "npm run export:web:offline && EXPO_PUBLIC_FLUI_WEB_BASE_PATH=/flui EXPO_NO_DOTENV=1 EXPO_OFFLINE=1 expo export --platform web --max-workers 2 --output-dir dist/flui && node scripts/prepare-offline-assets.cjs dist/flui"
   },
   "dependencies": {
     "@lottiefiles/dotlottie-react": "^0.13.5",
