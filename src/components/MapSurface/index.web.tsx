@@ -1,5 +1,6 @@
 import React, { createContext, forwardRef, useContext, useEffect, useImperativeHandle, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import { webAssetPath } from "../../utils/webAssetPath";
 import GoogleMapSurface, { Marker as GoogleMarker } from "./GoogleMapSurface.web";
 import { Image, Text, View, type ImageSourcePropType, type ViewProps } from "react-native";
 export type Region = { latitude: number; longitude: number; latitudeDelta: number; longitudeDelta: number };
@@ -14,8 +15,8 @@ let leafletPromise: Promise<Leaflet> | null = null;
 function loadLeaflet() {
   if (window.L) return Promise.resolve(window.L);
   return leafletPromise ??= new Promise<Leaflet>((resolve, reject) => {
-    if (!document.getElementById("flui-map-css")) { const css = document.createElement("link"); css.id = "flui-map-css"; css.rel = "stylesheet"; css.href = "/vendor/leaflet.css"; document.head.appendChild(css); }
-    const script = document.createElement("script"); script.src = "/vendor/leaflet.js"; script.async = true;
+    if (!document.getElementById("flui-map-css")) { const css = document.createElement("link"); css.id = "flui-map-css"; css.rel = "stylesheet"; css.href = webAssetPath("/vendor/leaflet.css"); document.head.appendChild(css); }
+    const script = document.createElement("script"); script.src = webAssetPath("/vendor/leaflet.js"); script.async = true;
     const fail = () => {
       clearTimeout(timer);
       script.remove();

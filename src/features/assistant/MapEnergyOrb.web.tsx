@@ -3,12 +3,13 @@ import { Image, View } from "react-native";
 import { LoadSkiaWeb } from "@shopify/react-native-skia/lib/module/web";
 import type { ReacticxOrbProps } from "./MapEnergyOrb.types";
 import { getFluiaVisualStatus } from "./fluiaVisualStatus";
+import { webAssetPath } from "../../utils/webAssetPath";
 
 let renderer: ComponentType<ReacticxOrbProps> | null = null;
 let loading: Promise<ComponentType<ReacticxOrbProps>> | null = null;
 
 function loadRenderer() {
-  loading ??= LoadSkiaWeb({ locateFile: () => "/canvaskit.wasm" }).then(async () => {
+  loading ??= LoadSkiaWeb({ locateFile: () => webAssetPath("/canvaskit.wasm") }).then(async () => {
     // Mesmo shader, paletas e relógio da #103. A extensão é intencional:
     // só importar o renderer depois de o CanvasKit local estar pronto.
     renderer = (await import("./reacticx/EnergyOrbSkia.native")).EnergyOrbSkia;
@@ -43,7 +44,7 @@ export function MapEnergyOrb(props: ReacticxOrbProps) {
   }, []);
 
   const status = props.visualStatus ?? getFluiaVisualStatus(props.state, "connected");
-  const fallback = <Image source={{ uri: `/vendor/fluia-orb-${status}.png` }} style={{ width: props.size, height: props.size }} accessible={false} />;
+  const fallback = <Image source={{ uri: webAssetPath(`/vendor/fluia-orb-${status}.png`) }} style={{ width: props.size, height: props.size }} accessible={false} />;
   return <View testID="orb-web-shader" accessible={false} accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={{ width: props.size, height: props.size }}>
     {Renderer ? <OrbBoundary fallback={fallback}><Renderer {...props} active={props.active && foreground} /></OrbBoundary> : fallback}
   </View>;

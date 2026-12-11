@@ -6,8 +6,11 @@ import { URL } from "node:url";
 
 type WorkerEvent = { request?: object; waitUntil?: (work: Promise<void>) => void; respondWith?: (work: Promise<Response>) => void };
 
-function worker() {
+function worker(path = "/") {
   const origin = "https://flui.test";
+  const cachePrefix = path === "/" ? "flui-offline-" : `flui-${encodeURIComponent(path)}-offline-`;
+  const scope = origin + path;
+  const htmlPath = path.slice(0, -1);
   const handlers = new Map<string, (event: WorkerEvent) => void>();
   const entries = new Map<string, Response>();
   const requests: string[] = [];
@@ -33,13 +36,13 @@ function worker() {
   const deleted: string[] = [];
   const workerSource = readFileSync(new URL("../public/offline-worker.js", import.meta.url), "utf8");
   runInNewContext(workerSource.replace('VERSION = "BUILD_VERSION"', 'VERSION = "test-build"'), {
-    self: { location: { origin, href: `${origin}/offline-worker.js` }, addEventListener: (name: string, callback: (event: WorkerEvent) => void) => handlers.set(name, callback), skipWaiting: async () => {}, clients: { claim: async () => {} } },
-    caches: { open: async (name: string) => { assert.equal(name, "flui-offline-test-build"); return cache; }, keys: async () => ["flui-offline-old", "flui-offline-test-build", "other-app"], delete: async (name: string) => { deleted.push(name); } },
+    self: { registration: { scope }, addEventListener: (name: string, callback: (event: WorkerEvent) => void) => handlers.set(name, callback), skipWaiting: async () => {}, clients: { claim: async () => {} } },
+    caches: { open: async (name: string) => { assert.equal(name, cachePrefix + "test-build"); return cache; }, keys: async () => ["flui-offline-old", "flui-%2Fflui%2F-offline-old", cachePrefix + "test-build", "other-app"], delete: async (name: string) => { deleted.push(name); } },
     fetch: async (request: string | { url: string }) => {
       requests.push(key(request));
       if (!online) throw Error("offline");
       if (key(request).endsWith("/offline-assets.json")) return Response.json({ version: 2, assets: manifestAssets, scripts: manifestScripts });
-      return new Response(`<html><script src="/_expo/entry.js"></script><link href="/font.woff2"><img src="https://external.test/photo.jpg"></html>`, { status: serverStatus });
+      return new Response(`<html><script src="${htmlPath}/_expo/entry.js"></script><link href="${htmlPath}/font.woff2"><img src="https://external.test/photo.jpg"></html>`, { status: serverStatus });
     },
     URL, Response, AbortController, setTimeout, clearTimeout,
   });
@@ -68,6 +71,7 @@ test("worker prepara páginas e assets locais, sem armazenar serviços externos"
   assert.ok(app.entries.has("https://flui.test/_expo/entry.js"));
   assert.equal(app.request("https://external.test/photo.jpg", "cors", "image"), undefined);
   assert.equal(app.request("/api", "cors", ""), undefined);
+  assert.equal(app.request("/flui/map"), undefined);
   assert.equal(app.request("/review", "cors", "", "POST"), undefined);
   await app.lifecycle("activate");
   assert.deepEqual(app.deleted, ["flui-offline-old"]);
@@ -152,4 +156,20 @@ test("worker preserva o 404 da rede mesmo com uma cópia anterior no cache", asy
 
   app.setOnline(false);
   assert.equal((await app.request("/point-details?stationId=vm"))?.status, 200);
+});
+
+test("a versão /flui/ guarda recursos e páginas no próprio prefixo", async () => {
+  const app = worker("/flui/");
+  await app.lifecycle("install");
+  assert.ok(app.requests.every(request => new URL(request).pathname.startsWith("/flui/")));
+  assert.ok([...app.entries.keys()].every(request => new URL(request).pathname.startsWith("/flui/")));
+  app.setOnline(false);
+  assert.equal((await app.request("/flui/map"))?.status, 200);
+  assert.equal((await app.request("/flui/canvaskit.wasm", "cors"))?.status, 200);
+  assert.equal((await app.request("/flui/assets/src/assets/stations/station-12.webp", "cors", "image"))?.status, 200);
+  assert.equal(app.request("/assets/portfolio.css", "cors", "style"), undefined);
+  assert.equal(app.request("/notare/"), undefined);
+  assert.equal(app.request("/flui-outra-rota/"), undefined);
+  await app.lifecycle("activate");
+  assert.deepEqual(app.deleted, ["flui-%2Fflui%2F-offline-old"]);
 });

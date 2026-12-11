@@ -1,6 +1,6 @@
 {
   "framework": null,
-  "buildCommand": "npm run export:web:offline",
+  "buildCommand": "npm run export:web:vercel",
   "outputDirectory": "dist",
   "cleanUrls": true
 }

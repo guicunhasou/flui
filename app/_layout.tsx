@@ -3,6 +3,7 @@ import { Platform } from "react-native";
 import { ConnectivityProvider } from "../src/context/ConnectivityContext";
 import { OfflineAssetsProvider } from "../src/offline/OfflineAssetsContext";
 import { Stack } from "expo-router";
+import { webAssetPath } from "../src/utils/webAssetPath";
 
 import {
   PreferencesProvider,
@@ -29,7 +30,7 @@ export default function Layout() {
   useEffect(() => {
     if (Platform.OS === "web" && !__DEV__ && "serviceWorker" in navigator) {
       // A exportação grava no worker uma versão derivada dos arquivos públicos.
-      void navigator.serviceWorker.register("/offline-worker.js", { scope: "/", updateViaCache: "none" }).catch(() => {
+      void navigator.serviceWorker.register(webAssetPath("/offline-worker.js"), { scope: webAssetPath("/"), updateViaCache: "none" }).catch(() => {
         // Sem suporte/permissão de cache, a sessão carregada continua utilizável.
       });
     }
